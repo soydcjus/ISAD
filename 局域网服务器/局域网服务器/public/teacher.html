@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassFlow 教师端（局域网）</title>
+<style>
+  :root{--bg:#f5f7fb;--card:#fff;--ink:#1f2d3d;--sub:#5b6b7f;--accent:#2b5797;--line:#e2e8f0;--ok:#1f8a5b;--err:#c0392b}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Microsoft YaHei",sans-serif;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px}
+  header{background:linear-gradient(120deg,#2b5797,#4a7fc1);color:#fff;border-radius:12px;padding:18px 22px;margin-bottom:16px}
+  header h1{margin:0;font-size:20px}header p{margin:4px 0;font-size:13px;opacity:.92}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:16px}
+  input,select,textarea,button{font:inherit;font-size:14px}
+  input,select,textarea{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  button.ghost{background:#eef2f8;color:var(--accent)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  section h2{margin:0 0 10px;font-size:15px;border-left:3px solid var(--accent);padding-left:8px}
+  .row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .list{max-height:240px;overflow:auto;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+  .item{padding:5px 0;border-bottom:1px dashed var(--line)}
+  .badge{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;margin-right:6px}
+  .b-ok{background:#e6f7ee;color:var(--ok)}.b-err{background:#fdecea;color:var(--err)}
+  .msg{font-size:13px;min-height:20px;color:var(--ok)}
+  .msg.err{color:var(--err)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ClassFlow 教师端 · 局域网实时互动</h1>
+    <p>把本机当服务器，学生连同一 WiFi 访问 <b id="lanurl">本页地址</b>；数据实时归档、学号脱敏、无外网依赖</p>
+    <p>连接状态：<span id="conn">连接中…</span></p>
+  </header>
+
+  <div class="bar">
+    <label>教师一次性课堂码 <input id="code" type="password" placeholder="启动服务器时终端显示的口令" style="width:210px"></label>
+    <button onclick="loadStats()">刷新统计</button>
+    <button class="ghost" onclick="loadRoster()">刷新名单</button>
+    <span class="msg" id="tip"></span>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2>发题 / 撤题</h2>
+      <div class="row"><input id="qbody" placeholder="题干" style="flex:1"><input id="qans" placeholder="参考答案(可选)" style="width:110px"></div>
+      <div class="row"><button onclick="publish()">发布题目</button></div>
+      <div class="list" id="qlist"></div>
+    </section>
+
+    <section>
+      <h2>弹幕上墙（实时）</h2>
+      <div class="list" id="dlist"></div>
+    </section>
+
+    <section>
+      <h2>名单与考勤（脱敏）</h2>
+      <div class="list" id="rlist"></div>
+    </section>
+
+    <section>
+      <h2>答题统计</h2>
+      <div id="slist" class="list"></div>
+    </section>
+  </div>
+</div>
+<script>
+var API = location.origin;
+function tip(m, isErr){ var e=document.getElementById('tip'); e.textContent=m; e.className='msg'+(isErr?' err':''); }
+function code(){ return document.getElementById('code').value.trim(); }
+async function post(p, body){
+  var r = await fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  return r.json();
+}
+async function loadRoster(){
+  var r = await fetch(API+'/api/info'); var d = await r.json();
+  document.getElementById('lanurl').textContent = location.href.replace('teacher.html','student.html');
+  var rows = await (await fetch(API+'/api/roster')).json();
+  document.getElementById('rlist').innerHTML = (rows.items||[]).map(function(x){
+    return '<div class="item"><span class="badge b-ok">'+x.status+'</span>'+x.name+' · '+x.studentHash+'</div>';
+  }).join('') || '<div class="item">暂无名单</div>';
+}
+async function loadQuestions(){
+  var d = await (await fetch(API+'/api/questions')).json();
+  document.getElementById('qlist').innerHTML = (d.items||[]).map(function(q){
+    return '<div class="item">#'+q.id+' '+q.body+
+      ' <button class="ghost" style="padding:2px 8px;font-size:12px" onclick="withdraw('+q.id+')">撤回</button></div>';
+  }).join('') || '<div class="item">暂无题目</div>';
+}
+async function loadDanmaku(){
+  var d = await (await fetch(API+'/api/danmaku')).json();
+  document.getElementById('dlist').innerHTML = (d.items||[]).slice(-30).reverse().map(function(x){
+    return '<div class="item">'+x.text+' <span style="color:var(--sub)">· '+x.studentHash.slice(0,6)+'</span></div>';
+  }).join('') || '<div class="item">暂无弹幕</div>';
+}
+async function loadStats(){
+  var d = await post('/api/stats',{teacherCode:code()});
+  if(!d.ok){ tip(d.message||'鉴权失败',true); return; }
+  document.getElementById('slist').innerHTML = '<table><tr><th>题号</th><th>题干</th><th>作答</th><th>正确</th><th>正确率</th></tr>'+
+    (d.stats||[]).map(function(s){return '<tr><td>#'+s.questionId+'</td><td>'+s.body+'</td><td>'+s.submitted+'</td><td>'+s.correct+'</td><td>'+s.rate+'%</td></tr>';}).join('')+'</table>';
+}
+async function publish(){
+  var d = await post('/api/question',{teacherCode:code(),body:document.getElementById('qbody').value,answer:document.getElementById('qans').value});
+  if(!d.ok){tip(d.message||'发题失败',true);return;}
+  document.getElementById('qbody').value=''; document.getElementById('qans').value=''; tip('已发布题目 #'+d.id);
+}
+async function withdraw(id){
+  var d = await post('/api/question/withdraw',{teacherCode:code(),id:id});
+  if(!d.ok){tip(d.message||'撤题失败',true);return;}
+  tip('已撤回题目 #'+id);
+}
+function sse(){
+  var es = new EventSource(API+'/api/events');
+  es.addEventListener('hello',function(){document.getElementById('conn').textContent='已连接（实时推送）';});
+  ['danmaku','question','question_withdraw','roster','answer'].forEach(function(ev){
+    es.addEventListener(ev,function(){ loadDanmaku(); loadQuestions(); loadRoster(); });
+  });
+  es.onerror=function(){document.getElementById('conn').textContent='重连中…';};
+}
+loadRoster();loadQuestions();loadDanmaku();sse();
+</script>
+</body>
+</html>
