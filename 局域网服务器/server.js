@@ -33,7 +33,7 @@ function send(res, code, obj) {
   var body = JSON.stringify(obj);
   res.writeHead(code, { "Content-Type": "application/json; charset=utf-8",
                         "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type",
-                        "Cache-Control": "no-store" });
+                      "Cache-Control": "no-store" });
   res.end(body);
 }
 function jsonError(errcode, msg) {
@@ -129,7 +129,7 @@ function createServer(options) {
         "Access-Control-Allow-Headers": "Content-Type"});
       res.end(); return;
     }
-    var p = u.pathname;
+        var p = u.pathname;
 
     // 静态页面（教师端 / 学生端）
     if (req.method === "GET" && (p === "/" || p === "/teacher.html" || p === "/student.html" || /\.(html|js|css|json)$/.test(p))) {
