@@ -32,6 +32,7 @@ function now() { return new Date().toISOString(); }
 function send(res, code, obj) {
   var body = JSON.stringify(obj);
   res.writeHead(code, { "Content-Type": "application/json; charset=utf-8",
+                        "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type",
                         "Cache-Control": "no-store" });
   res.end(body);
 }
@@ -122,6 +123,12 @@ function createServer(options) {
 
   var server = http.createServer(function (req, res) {
     var u = new URL(req.url, "http://localhost");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {"Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type"});
+      res.end(); return;
+    }
     var p = u.pathname;
 
     // 静态页面（教师端 / 学生端）
@@ -134,7 +141,8 @@ function createServer(options) {
       res.writeHead(200, {
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
-        "Connection": "keep-alive"
+        "Connection": "keep-alive",
+        "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type",
       });
       res.write("event: hello\ndata: " + JSON.stringify({ room: st.room, ts: now() }) + "\n\n");
       st.sseClients.push(res);
@@ -146,6 +154,12 @@ function createServer(options) {
 
     // 其余为 JSON API
     readBody(req).then(function (body) {
+      // 0) 教师课堂码无副作用校验（供数字教材嵌入层使用）
+      if (p === "/api/verify-teacher" && req.method === "POST") {
+        if (!checkTeacher(st, body.teacherCode)) { send(res, 403, jsonError(40301, "教师身份校验失败")); return; }
+        send(res, 200, { ok: true, room: st.room }); return;
+      }
+
       // 1) 加入课堂：学号脱敏为 studentHash，前端与归档均无明文
       if (p === "/api/join" && req.method === "POST") {
         var sid = String(body.studentId || "").trim();
