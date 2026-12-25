@@ -54,5 +54,14 @@ function addNode(r){if(flow.children.length){{var a=document.createElement("span
 document.getElementById("reset").onclick=function(){seq=[];flow.innerHTML="";Array.prototype.forEach.call(pool.children,function(c){c.classList.remove("used");});fb.textContent="";};
 function check(){if(seq.join(">")===roles.join(">")){fb.textContent="✓ 顺序正确，令牌顺利跑通全流程";document.getElementById("badge").classList.add("show");}else{fb.textContent="✗ 顺序不对，点『重置』重排（规划→检索→撰写→审核）";}}
 </script>
+<!-- ISAD-CLASSFLOW-EMBED-START -->
+<link rel="stylesheet" href="../classflow/classflow-style.css">
+<script>/* 统一入口资源目录 */ window.CLASSFLOW_ASSET_BASE = "../classflow/";</script>
+<script>/* 默认禁止写线上生产仓库；如需上传自建仓库请填 owner/repo */ window.CLASSFLOW_TARGET_REPO = "";</script>
+<script src="../classflow/vendor/xlsx.full.min.js"></script>
+<script src="../classflow/cloud-adapter.js"></script>
+<script src="../classflow/classflow.js"></script>
+<script src="../classflow/embed.js"></script>
+<!-- ISAD-CLASSFLOW-EMBED-END -->
 </body>
 </html>

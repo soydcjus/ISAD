@@ -72,5 +72,14 @@ document.getElementById("eval").onclick=function(){
   else{vd.classList.add("no");vd.innerHTML="⚠️ <b>建议暂缓</b>：以下维度偏弱，需先补齐——<div class='weak'>"+weak.map(function(w){return "• "+w;}).join("<br>")+"</div>提示：法律维度常因『读者隐私授权』不到位而拖后腿。";}
 };
 </script>
+<!-- ISAD-CLASSFLOW-EMBED-START -->
+<link rel="stylesheet" href="../classflow/classflow-style.css">
+<script>/* 统一入口资源目录 */ window.CLASSFLOW_ASSET_BASE = "../classflow/";</script>
+<script>/* 默认禁止写线上生产仓库；如需上传自建仓库请填 owner/repo */ window.CLASSFLOW_TARGET_REPO = "";</script>
+<script src="../classflow/vendor/xlsx.full.min.js"></script>
+<script src="../classflow/cloud-adapter.js"></script>
+<script src="../classflow/classflow.js"></script>
+<script src="../classflow/embed.js"></script>
+<!-- ISAD-CLASSFLOW-EMBED-END -->
 </body>
 </html>
